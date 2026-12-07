@@ -1,0 +1,31 @@
+name: mainnet-attest
+# Read-only check that the mainnet programs in MainnetFacts.lean are the certified, frozen
+# binaries the Mainnet/W4 theorems assume (scripts/mainnet_attest.py). No secrets, no signing.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    paths:
+      - "Percolator/Verify/MainnetFacts.lean"
+      - "scripts/mainnet_attest.py"
+permissions:
+  contents: read
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compare chain ProgramData against MainnetFacts.lean
+        run: |
+          set -o pipefail
+          python3 scripts/mainnet_attest.py | tee attest.txt
+      - name: Job summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat attest.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
